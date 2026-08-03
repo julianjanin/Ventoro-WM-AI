@@ -95,8 +95,8 @@ export default function Home() {
         </nav>
 
         <div className="wm-actions">
-          <a className="wm-link" href="#contact">
-            Sign in
+          <a className="wm-link" href="/portal">
+            Client portal
           </a>
           <a className="wm-button wm-button--solid" href="/request-access">
             Request access
@@ -118,8 +118,8 @@ export default function Home() {
             <a className="wm-button wm-button--solid" href="#approach">
               Explore the sample review
             </a>
-            <a className="wm-button wm-button--ghost" href="/request-access">
-              Request firm access
+            <a className="wm-button wm-button--ghost" href="/portal">
+              Sign in to client portal
             </a>
           </div>
 
@@ -294,8 +294,8 @@ export default function Home() {
           <a className="wm-button wm-button--solid" href="#platform">
             Explore the sample review
           </a>
-          <a className="wm-button wm-button--ghost" href="/request-access">
-            Request access
+          <a className="wm-button wm-button--ghost" href="/portal">
+            Open client portal
           </a>
         </div>
       </section>

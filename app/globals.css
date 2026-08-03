@@ -89,6 +89,10 @@ main {
   padding: 24px clamp(18px, 3vw, 36px) 32px;
 }
 
+.wm-shell--portal {
+  padding-bottom: 40px;
+}
+
 .wm-shell__glow {
   position: absolute;
   inset: auto;
@@ -127,6 +131,10 @@ main {
   background: rgb(255 250 243 / 0.76);
   box-shadow: 0 18px 42px rgb(16 33 50 / 0.06);
   backdrop-filter: blur(16px);
+}
+
+.wm-topbar--portal {
+  background: rgb(252 247 241 / 0.82);
 }
 
 .wm-brand {
@@ -263,7 +271,19 @@ main {
   padding: clamp(42px, 7vw, 88px) 4px 0;
 }
 
+.wm-portal-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: start;
+  padding: clamp(42px, 7vw, 88px) 4px 0;
+}
+
 .wm-hero__copy {
+  padding-top: 24px;
+}
+
+.wm-portal-hero__copy {
   padding-top: 24px;
 }
 
@@ -320,6 +340,10 @@ main {
   margin: 30px 0 0;
 }
 
+.wm-portal-metrics {
+  margin-top: 30px;
+}
+
 .wm-metric,
 .wm-card,
 .wm-rhythm__step,
@@ -366,6 +390,10 @@ main {
   border-radius: 32px;
 }
 
+.wm-portal-sidebar .wm-panel {
+  max-width: 100%;
+}
+
 .wm-panel__header,
 .wm-review-card__head,
 .wm-signal__top,
@@ -406,6 +434,11 @@ main {
   color: var(--accent-strong);
   font-size: 0.84rem;
   font-weight: 700;
+}
+
+.wm-badge--portal {
+  background: rgb(32 76 74 / 0.08);
+  color: var(--accent-strong);
 }
 
 .wm-review-card {
@@ -509,6 +542,10 @@ main {
 
 .wm-section {
   padding-top: clamp(72px, 9vw, 122px);
+}
+
+.wm-section--portal {
+  padding-top: clamp(64px, 8vw, 110px);
 }
 
 .wm-section__heading {
@@ -671,6 +708,10 @@ main {
     var(--panel-strong);
 }
 
+.wm-cta--portal {
+  margin-top: clamp(64px, 8vw, 110px);
+}
+
 .wm-cta h2 {
   margin: 10px 0 12px;
   font-size: clamp(2rem, 4vw, 3.2rem);
@@ -691,8 +732,13 @@ main {
   margin-bottom: 6px;
 }
 
+.wm-portal-materials {
+  align-self: stretch;
+}
+
 @media (max-width: 1180px) {
   .wm-hero,
+  .wm-portal-hero,
   .wm-section--split,
   .wm-principle {
     grid-template-columns: 1fr;
@@ -755,7 +801,8 @@ main {
 
   .wm-actions {
     width: 100%;
-    justify-content: stretch;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .wm-link,
@@ -764,6 +811,10 @@ main {
   }
 
   .wm-hero {
+    padding-top: 28px;
+  }
+
+  .wm-portal-hero {
     padding-top: 28px;
   }
 

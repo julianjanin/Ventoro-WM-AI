@@ -89,7 +89,10 @@ export default function RequestAccessPage() {
         </nav>
 
         <div className="wm-actions">
-          <a className="wm-link" href="/">
+          <a className="wm-link" href="/portal">
+            Client portal
+          </a>
+          <a className="wm-button wm-button--ghost" href="/">
             Home
           </a>
           <a className="wm-button wm-button--solid" href="#request">
@@ -113,8 +116,8 @@ export default function RequestAccessPage() {
             <a className="wm-button wm-button--solid" href="#request">
               Start the access request
             </a>
-            <a className="wm-button wm-button--ghost" href="#security">
-              Review governance
+            <a className="wm-button wm-button--ghost" href="/portal">
+              Sign in to client portal
             </a>
           </div>
 
@@ -305,8 +308,8 @@ export default function RequestAccessPage() {
           <a className="wm-button wm-button--solid" href="#top">
             Request access
           </a>
-          <a className="wm-button wm-button--ghost" href="/">
-            Back to home
+          <a className="wm-button wm-button--ghost" href="/portal">
+            Open client portal
           </a>
         </div>
       </section>
