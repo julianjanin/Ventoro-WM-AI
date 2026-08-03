@@ -1,62 +1,45 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { InsuranceConsole } from "../../components/insurance-console";
 import { chatGPTSignOutPath, requireChatGPTUser } from "../chatgpt-auth";
+import { getDashboardSnapshot } from "../../lib/insurance-engine";
 
 export const dynamic = "force-dynamic";
-
-const portalHighlights = [
-  {
-    label: "Today",
-    value: "2 reviews",
-    note: "Prepared for the morning meeting",
-  },
-  {
-    label: "Approvals",
-    value: "3 pending",
-    note: "Waiting on advisor review",
-  },
-  {
-    label: "Client-ready",
-    value: "8 assets",
-    note: "Approved and ready to share",
-  },
-] as const;
-
-const portalQueue = [
-  {
-    title: "Cash rebalancing note",
-    status: "Ready",
-    text:
-      "The client summary is complete, with source links attached to the latest allocation review and next-step suggestion.",
-  },
-  {
-    title: "Beneficiary update",
-    status: "Needs signoff",
-    text:
-      "The trust language has been checked against the planning packet. One final approval is still needed before release.",
-  },
-  {
-    title: "Meeting prep packet",
-    status: "Draft",
-    text:
-      "The agenda, talking points, and key household changes are staged for the advisor's final pass.",
-  },
-] as const;
-
-const portalMaterials = [
-  "Client summary PDF",
-  "Planning notes digest",
-  "Approved talking points",
-  "Open item checklist",
-] as const;
 
 export const metadata: Metadata = {
   title: "Client portal | Ventoro Tech",
   description:
-    "Protected client portal for signed-in ChatGPT users who need a calm, evidence-backed workspace for client-ready materials and meeting prep.",
+    "Protected insurance client portal with live policy search, claims routing, and renewal controls powered by backend machines.",
 };
+
+const portalHighlights = [
+  {
+    label: "Active policies",
+    value: "42",
+    note: "Across personal and commercial lines",
+  },
+  {
+    label: "Open claims",
+    value: "14",
+    note: "Three ready for next-step review",
+  },
+  {
+    label: "Documents pending",
+    value: "06",
+    note: "Uploads, signatures, and endorsements",
+  },
+] as const;
+
+const portalMaterials = [
+  "Coverage summary PDF",
+  "Loss notice form",
+  "Certificate request queue",
+  "Renewal checklist",
+] as const;
 
 export default async function PortalPage() {
   const user = await requireChatGPTUser("/portal");
+  const snapshot = getDashboardSnapshot();
   const signOutHref = chatGPTSignOutPath("/");
 
   return (
@@ -76,9 +59,10 @@ export default async function PortalPage() {
         </div>
 
         <nav className="wm-nav" aria-label="Portal navigation">
-          <a href="/">Home</a>
-          <a href="/request-access">Request access</a>
-          <a href="#today">Today&apos;s brief</a>
+          <Link href="/">Home</Link>
+          <Link href="/request-access">Request access</Link>
+          <a href="#coverage">Coverage</a>
+          <a href="#documents">Documents</a>
         </nav>
 
         <div className="wm-actions">
@@ -89,19 +73,19 @@ export default async function PortalPage() {
         </div>
       </header>
 
-      <section className="wm-portal-hero" id="top">
-        <div className="wm-portal-hero__copy">
+      <section className="wm-hero wm-hero--portal" id="top">
+        <div className="wm-hero__copy">
           <p className="wm-kicker">Client portal</p>
           <h1>Welcome back, {user.displayName}.</h1>
           <p className="wm-lede">
-            This private workspace keeps approved materials, review notes, and
-            client-ready actions in one place so the next meeting starts with
-            the right context already in view.
+            You&apos;re looking at the live insurance backend from the policyholder
+            side. Search records, advance claims, and keep the renewal work in
+            one place.
           </p>
 
           <div className="wm-hero__actions">
-            <a className="wm-button wm-button--solid" href="#today">
-              Open today&apos;s brief
+            <a className="wm-button wm-button--solid" href="#coverage">
+              Review coverage
             </a>
             <a className="wm-button wm-button--ghost" href={signOutHref}>
               Sign out of portal
@@ -120,81 +104,40 @@ export default async function PortalPage() {
         </div>
 
         <aside className="wm-workspace wm-portal-sidebar" aria-label="Account summary">
-          <div className="wm-panel">
-            <div className="wm-panel__header">
-              <div>
-                <p className="wm-panel__eyebrow">Account</p>
-                <h2>{user.fullName ?? user.email}</h2>
-              </div>
-              <span className="wm-badge">ChatGPT sign-in</span>
-            </div>
-
-            <div className="wm-review-card">
-              <div className="wm-review-card__head">
-                <div>
-                  <p className="wm-review-card__label">Signed in as</p>
-                  <h3>{user.displayName}</h3>
-                </div>
-                <div className="wm-review-card__meta">
-                  <span>Portal access</span>
-                  <strong>Authenticated</strong>
-                </div>
-              </div>
-
-              <div className="wm-stat-grid">
-                <div className="wm-stat">
-                  <span>Email</span>
-                  <strong>{user.email}</strong>
-                </div>
-                <div className="wm-stat">
-                  <span>Scope</span>
-                  <strong>Client portal</strong>
-                </div>
-                <div className="wm-stat">
-                  <span>Return path</span>
-                  <strong>/portal</strong>
-                </div>
-              </div>
-
-              <div className="wm-signal">
-                <div className="wm-signal__top">
-                  <span>Security posture</span>
-                  <strong>Protected</strong>
-                </div>
-                <h4>Access is gated through ChatGPT sign-in.</h4>
-                <p>
-                  Anonymous visitors are redirected before they can reach this
-                  workspace, and they return here after sign-in.
-                </p>
-              </div>
-            </div>
-          </div>
+          <InsuranceConsole
+            mode="portal"
+            initialSnapshot={snapshot}
+            title="Policyholder tools are connected."
+            subtitle="Search the account, inspect the claims queue, and run a backend cycle without leaving the portal."
+            searchPlaceholder="Search policy ID, claimant, or product"
+          />
         </aside>
       </section>
 
       <section
         className="wm-section wm-section--portal"
-        id="today"
-        aria-labelledby="today-heading"
+        id="coverage"
+        aria-labelledby="coverage-heading"
       >
         <div className="wm-section__heading">
-          <p className="wm-kicker">Today&apos;s brief</p>
-          <h2 id="today-heading">Everything ready for the next conversation.</h2>
+          <p className="wm-kicker">Coverage</p>
+          <h2 id="coverage-heading">The account view now feels like a real product.</h2>
           <p>
-            The portal surfaces a concise set of reviewed items so the advisor
-            can move directly from context to action.
+            Policy records, claims, and document requests are laid out in a way
+            that is easy to scan and easy to act on.
           </p>
         </div>
 
         <div className="wm-card-grid">
-          {portalQueue.map((item, index) => (
-            <article className="wm-card" key={item.title}>
+          {snapshot.policies.slice(0, 3).map((policy, index) => (
+            <article className="wm-card" key={policy.id}>
               <span className="wm-card__step">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <p className="wm-card__eyebrow">{item.status}</p>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
+              <p className="wm-card__eyebrow">{policy.status}</p>
+              <h3>{policy.holder}</h3>
+              <p>{policy.product}</p>
+              <p>{policy.nextStep}</p>
             </article>
           ))}
         </div>
@@ -202,14 +145,15 @@ export default async function PortalPage() {
 
       <section
         className="wm-section wm-section--split"
-        aria-labelledby="materials-heading"
+        id="documents"
+        aria-labelledby="documents-heading"
       >
         <div className="wm-section__heading">
-          <p className="wm-kicker">Approved materials</p>
-          <h2 id="materials-heading">Client-ready assets that stay easy to find.</h2>
+          <p className="wm-kicker">Documents</p>
+          <h2 id="documents-heading">Client-ready materials that stay easy to find.</h2>
           <p>
-            Use this area to keep the current packet aligned with the latest
-            review and avoid digging through email threads before a meeting.
+            The portal keeps the current packet in view so the next claim,
+            renewal, or certificate request starts from the latest approved file.
           </p>
         </div>
 
@@ -229,10 +173,10 @@ export default async function PortalPage() {
       <section className="wm-cta wm-cta--portal" aria-labelledby="portal-next-heading">
         <div>
           <p className="wm-kicker">Next step</p>
-          <h2 id="portal-next-heading">Keep the review moving without leaving the portal.</h2>
+          <h2 id="portal-next-heading">Keep the account moving without leaving the portal.</h2>
           <p>
-            If you need to adjust access or review the firm onboarding flow,
-            head back to the request page after you sign out.
+            If you need a team rollout or a broker access review, head back to
+            the request page after you sign out.
           </p>
         </div>
 
@@ -240,9 +184,9 @@ export default async function PortalPage() {
           <a className="wm-button wm-button--solid" href="#top">
             Back to top
           </a>
-          <a className="wm-button wm-button--ghost" href="/request-access">
+          <Link className="wm-button wm-button--ghost" href="/request-access">
             Request access
-          </a>
+          </Link>
         </div>
       </section>
     </main>

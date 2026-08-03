@@ -1,67 +1,62 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 const firmBenefits = [
   {
-    title: "A cleaner client story",
+    title: "A cleaner service story",
     text:
-      "See holdings, planning context, service tasks, and advisor notes in one place so the next conversation starts with a full picture.",
+      "Bring policy records, claims, and renewal work into one screen so the team can explain the next move without digging through email.",
   },
   {
-    title: "A workflow the team can follow",
+    title: "A workflow your team can run",
     text:
-      "Move from intake to review to approval without losing source links, context, or the person responsible for the final call.",
+      "Let intake, claims, and renewal work pass through machines that are visible, measurable, and easy to monitor.",
   },
   {
-    title: "A product your firm can govern",
+    title: "A product your agency can govern",
     text:
-      "Separate what is verified from what still needs attention, and keep every recommendation inside the advisor-controlled process.",
+      "Keep each action behind a clear approval path with enough context to make review fast and safe.",
   },
 ] as const;
 
 const accessSteps = [
   {
     step: "1",
-    title: "Share the firm profile",
+    title: "Share the agency profile",
     text:
-      "Tell us about your model, your team size, and the types of client relationships you support.",
+      "Tell us about the lines you write, team size, and whether you need personal, commercial, or both.",
   },
   {
     step: "2",
     title: "Map the operating model",
     text:
-      "We review who needs access, what sources matter, and how the workflow should fit planning, investments, and service.",
+      "We review who needs access, what backend tasks matter, and how the workflow fits the agency.",
   },
   {
     step: "3",
     title: "Review the sandbox",
     text:
-      "Your team gets a firm-branded sample workspace that shows the review rhythm before any broader rollout.",
+      "Your team gets a branded workspace that shows the live machine flow before a larger rollout.",
   },
   {
     step: "4",
-    title: "Move into a controlled pilot",
+    title: "Start a controlled pilot",
     text:
-      "Start small, confirm governance, and expand only once the experience fits the way your advisors actually work.",
+      "Begin with one line of business, confirm the governance pattern, and expand only after the fit is clear.",
   },
 ] as const;
 
 const governancePillars = [
-  "Tenant-scoped firm workspace",
-  "Role-based advisor access",
-  "Source-linked recommendations",
+  "Tenant-scoped workspace",
+  "Role-based agent access",
+  "Machine-driven workflows",
   "Approval before anything is client-facing",
-] as const;
-
-const requestNotes = [
-  "Firm name and primary office location",
-  "Team size and service model",
-  "What you want to improve first",
 ] as const;
 
 export const metadata: Metadata = {
   title: "Request access | Ventoro Tech",
   description:
-    "A sales-style access page for wealth management firms exploring Ventoro Tech, with a clear fit story, access flow, and governance overview.",
+    "Agency onboarding page for Ventoro Tech, with a product story, access flow, and governance overview for insurance operations.",
 };
 
 export default function RequestAccessPage() {
@@ -77,7 +72,7 @@ export default function RequestAccessPage() {
           </span>
           <span>
             <strong>Ventoro Tech</strong>
-            <small>Wealth management intelligence workspace</small>
+            <small>Insurance operations command center</small>
           </span>
         </div>
 
@@ -89,12 +84,12 @@ export default function RequestAccessPage() {
         </nav>
 
         <div className="wm-actions">
-          <a className="wm-link" href="/portal">
+          <Link className="wm-link" href="/portal">
             Client portal
-          </a>
-          <a className="wm-button wm-button--ghost" href="/">
+          </Link>
+          <Link className="wm-button wm-button--ghost" href="/">
             Home
-          </a>
+          </Link>
           <a className="wm-button wm-button--solid" href="#request">
             Request access
           </a>
@@ -103,13 +98,12 @@ export default function RequestAccessPage() {
 
       <section className="wm-hero" id="top">
         <div className="wm-hero__copy">
-          <p className="wm-kicker">Firm access</p>
-          <h1>Give your advisors a sharper way to show the client story.</h1>
+          <p className="wm-kicker">Agency access</p>
+          <h1>Give your team a sharper way to move policy work forward.</h1>
           <p className="wm-lede">
-            Ventoro helps wealth management firms turn household context into a
-            clear, evidence-backed workspace. The result is a calmer review
-            process, faster preparation, and a better handoff to the client or
-            household meeting.
+            Ventoro helps agencies and broker teams turn policy context into a
+            clear operating surface. The result is faster turnaround, less
+            chasing, and a better handoff to the client.
           </p>
 
           <div className="wm-hero__actions">
@@ -117,15 +111,15 @@ export default function RequestAccessPage() {
               Start the access request
             </a>
             <a className="wm-button wm-button--ghost" href="/portal">
-              Sign in to client portal
+              Open client portal
             </a>
           </div>
 
-          <dl className="wm-metrics" aria-label="Firm access highlights">
+          <dl className="wm-metrics" aria-label="Agency access highlights">
             <div className="wm-metric">
-              <dt>Firms supported</dt>
-              <dd>RIA + private wealth</dd>
-              <p>Built for teams that need a firm-wide operating view.</p>
+              <dt>Lines supported</dt>
+              <dd>Personal + commercial</dd>
+              <p>Built for agencies that need one operating view.</p>
             </div>
             <div className="wm-metric">
               <dt>Access model</dt>
@@ -133,76 +127,49 @@ export default function RequestAccessPage() {
               <p>Start small, validate fit, and expand with confidence.</p>
             </div>
             <div className="wm-metric">
-              <dt>Review posture</dt>
-              <dd>Advisor-led</dd>
-              <p>Every recommendation stays inside the human approval loop.</p>
+              <dt>Workflow posture</dt>
+              <dd>Agent-led</dd>
+              <p>Every machine keeps the human reviewer in the loop.</p>
             </div>
           </dl>
         </div>
 
         <aside className="wm-workspace" aria-label="Access overview">
-          <div className="wm-panel">
-            <div className="wm-panel__header">
+          <div className="wm-console wm-console--preview">
+            <div className="wm-console__top">
               <div>
-                <p className="wm-panel__eyebrow">Access overview</p>
+                <p className="wm-kicker">Access overview</p>
                 <h2>What the first conversation covers</h2>
-              </div>
-              <span className="wm-badge">Sales-ready</span>
-            </div>
-
-            <div className="wm-review-card">
-              <div className="wm-review-card__head">
-                <div>
-                  <p className="wm-review-card__label">Firm profile</p>
-                  <h3>Explore a private pilot</h3>
-                </div>
-                <div className="wm-review-card__meta">
-                  <span>Designed for</span>
-                  <strong>Wealth management teams</strong>
-                </div>
-              </div>
-
-              <div className="wm-stat-grid">
-                <div className="wm-stat">
-                  <span>What you get</span>
-                  <strong>Firm-specific workflow</strong>
-                </div>
-                <div className="wm-stat">
-                  <span>What we review</span>
-                  <strong>Operating model + governance</strong>
-                </div>
-                <div className="wm-stat">
-                  <span>What comes next</span>
-                  <strong>Sandbox and pilot</strong>
-                </div>
-              </div>
-
-              <div className="wm-signal">
-                <div className="wm-signal__top">
-                  <span>Access request focus</span>
-                  <strong>High fit</strong>
-                </div>
-                <h4>What we want to understand</h4>
                 <p>
-                  Your team structure, service model, and the review rhythm you
-                  want to improve first.
+                  We look at the agency structure, the lines you write, and the
+                  workflow you want the backend to support.
                 </p>
               </div>
+              <span className="wm-badge">Pilot-ready</span>
             </div>
 
-            <div className="wm-signal-list" aria-label="Request checklist">
-              {requestNotes.map((note) => (
-                <article className="wm-signal-list__item" key={note}>
-                  <div className="wm-signal-list__head">
-                    <h4>{note}</h4>
-                    <span>Helpful</span>
+            <div className="wm-machine-grid">
+              <article className="wm-machine">
+                <div className="wm-machine__head">
+                  <div>
+                    <p className="wm-card__eyebrow">Onboarding</p>
+                    <h3>Fit review</h3>
                   </div>
-                  <p>
-                    Clear, lightweight context helps us shape a more relevant
-                    pilot.
-                  </p>
-                </article>
-              ))}
+                  <span className="wm-chip wm-chip--good">ready</span>
+                </div>
+                <p>We map the agency flow before any broader access is granted.</p>
+              </article>
+
+              <article className="wm-machine">
+                <div className="wm-machine__head">
+                  <div>
+                    <p className="wm-card__eyebrow">Governance</p>
+                    <h3>Review path</h3>
+                  </div>
+                  <span className="wm-chip wm-chip--warn">watch</span>
+                </div>
+                <p>Approval keeps client-facing actions inside your controls.</p>
+              </article>
             </div>
           </div>
         </aside>
@@ -218,8 +185,7 @@ export default function RequestAccessPage() {
           <h2 id="benefits-heading">Substance beyond the landing page.</h2>
           <p>
             Ventoro is not just a prettier dashboard. It is a working layer for
-            advisors who need context, evidence, and next steps to stay aligned
-            across the firm.
+            teams that need context, evidence, and next steps to stay aligned.
           </p>
         </div>
 
@@ -229,7 +195,7 @@ export default function RequestAccessPage() {
               <span className="wm-card__step">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <p className="wm-card__eyebrow">Firm value</p>
+              <p className="wm-card__eyebrow">Agency value</p>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </article>
@@ -246,8 +212,8 @@ export default function RequestAccessPage() {
           <p className="wm-kicker">How access works</p>
           <h2 id="access-heading">A controlled path from interest to rollout.</h2>
           <p>
-            We keep the process simple: understand the firm, validate the fit,
-            and only then move into a broader pilot.
+            The process is simple: understand the agency, validate the fit, and
+            only then move into a broader pilot.
           </p>
         </div>
 
@@ -272,8 +238,8 @@ export default function RequestAccessPage() {
         <div className="wm-principle__quote">
           <p aria-hidden="true">“</p>
           <blockquote>
-            Access should be earned, scoped, and easy to govern. It should never
-            feel like a shortcut around the firm&apos;s process.
+            Access should be earned, scoped, and easy to govern. It should not
+            feel like a shortcut around the agency&apos;s process.
           </blockquote>
           <p className="wm-principle__byline">Security and governance first</p>
         </div>
@@ -297,7 +263,7 @@ export default function RequestAccessPage() {
       <section className="wm-cta" id="request" aria-labelledby="request-heading">
         <div>
           <p className="wm-kicker">Request access</p>
-          <h2 id="request-heading">Send us the firm profile and we&apos;ll shape the next step.</h2>
+          <h2 id="request-heading">Send us the agency profile and we&apos;ll shape the next step.</h2>
           <p>
             Start here if you want a private walkthrough, a sandbox review, or
             a pilot discussion for your team.
@@ -317,9 +283,9 @@ export default function RequestAccessPage() {
       <footer className="wm-footer">
         <div>
           <strong>Ventoro Tech</strong>
-          <p>Private wealth software for firms that want more clarity, less assembly.</p>
+          <p>Insurance software for firms that want more clarity, less assembly.</p>
         </div>
-        <p>Firm-facing page with the same WM design language as the homepage.</p>
+        <p>Agency-facing page with the same visual language as the homepage.</p>
       </footer>
     </main>
   );

@@ -26,34 +26,35 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase,
-    title: "Ventoro Tech | Client portal and wealth management workspace",
+    title: "Ventoro Tech | Insurance operations command center",
     description:
-      "A private-client intelligence workspace with a protected client portal for wealth management teams that need clearer reviews, source-linked evidence, and advisor-controlled recommendations.",
+      "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
     openGraph: {
-      title: "Ventoro Tech | Client portal and wealth management workspace",
+      title: "Ventoro Tech | Insurance operations command center",
       description:
-        "A private-client intelligence workspace with a protected client portal for wealth management teams that need clearer reviews, source-linked evidence, and advisor-controlled recommendations.",
+        "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
       images: [
         {
           url: "/og.png",
           width: 1600,
           height: 900,
-          alt: "Ventoro Tech wealth management intelligence workspace",
+          alt: "Ventoro Tech insurance operations command center",
         },
       ],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: "Ventoro Tech | Client portal and wealth management workspace",
+      title: "Ventoro Tech | Insurance operations command center",
       description:
-        "A private-client intelligence workspace with a protected client portal for wealth management teams that need clearer reviews, source-linked evidence, and advisor-controlled recommendations.",
+        "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
       images: ["/og.png"],
     },
     icons: {
       icon: "/favicon.svg",
       shortcut: "/favicon.svg",
     },
+    themeColor: "#08111d",
   };
 }
 
@@ -72,3 +73,4 @@ export default function RootLayout({
     </html>
   );
 }
+
