@@ -1,51 +1,62 @@
 import Link from "next/link";
-import { InsuranceConsole } from "../components/insurance-console";
-import { getDashboardSnapshot } from "../lib/insurance-engine";
+import { WealthConsole } from "../components/wealth-console";
+import { getDashboardSnapshot } from "../lib/wealth-engine";
 
 export const dynamic = "force-dynamic";
 
-const platformCards = [
+const capabilityCards = [
   {
-    title: "Smart intake",
+    title: "Unified household data",
     text:
-      "Capture applications, sort attachments, and route incomplete files before they slow the queue.",
+      "Bring custodial, CRM, document, and relationship data into one governed client picture.",
   },
   {
-    title: "Claims triage",
+    title: "Portfolio intelligence",
     text:
-      "Rank urgency, schedule adjusters, and keep reserves visible while the case is moving.",
+      "Keep tax, liquidity, concentration, and estate constraints visible before a recommendation is made.",
   },
   {
-    title: "Renewal automation",
+    title: "Advisor copilot",
     text:
-      "Bundle expiring policies, payment reminders, and broker tasks into one working batch.",
+      "Draft meeting prep, task follow-ups, and policy-aware actions without losing human review.",
   },
   {
-    title: "Document vault",
+    title: "Governed operations",
     text:
-      "Keep certificates, endorsements, and policy docs searchable from a single policy record.",
+      "Monitor access, provenance, and audit trails so the team can move fast without sacrificing control.",
   },
 ] as const;
 
 const workflowSteps = [
   {
     step: "01",
-    title: "Connect the carriers",
+    title: "Connect the data fabric",
     text:
-      "Bring policy files, claim records, and renewal dates into one live operations layer.",
+      "Ingest custodians, CRM, tax systems, and alternative platforms into a single private-client layer.",
   },
   {
     step: "02",
-    title: "Let the machines work",
+    title: "Resolve the household graph",
     text:
-      "Run intake, claims, and renewal cycles from the dashboard so work moves without manual chasing.",
+      "Link individuals, trusts, LLCs, and beneficiaries so advisors can see the full structure at once.",
   },
   {
     step: "03",
-    title: "Keep humans in control",
+    title: "Turn context into action",
     text:
-      "Every cycle lands in a visible feed with an audit trail, so the team can approve the next step.",
+      "Surface tax, compliance, and planning work in the same workspace the team uses to make decisions.",
   },
+] as const;
+
+const pillarHighlights = [
+  "Tax-aware optimization",
+  "Entity resolution",
+  "Planning task queues",
+  "Advisor approval gates",
+  "Document intelligence",
+  "Compliance monitoring",
+  "Behavioral signals",
+  "Research synthesis",
 ] as const;
 
 export default function Home() {
@@ -63,47 +74,47 @@ export default function Home() {
           </span>
           <span>
             <strong>Ventoro Tech</strong>
-            <small>Insurance operations command center</small>
+            <small>Wealth management intelligence workspace</small>
           </span>
         </div>
 
         <nav className="wm-nav" aria-label="Primary">
-          <a href="#machines">Machines</a>
           <a href="#platform">Platform</a>
           <a href="#workflow">Workflow</a>
+          <a href="#governance">Governance</a>
           <a href="#portal">Portal</a>
         </nav>
 
         <div className="wm-actions">
-          <Link className="wm-link" href="/portal">
-            Client portal
+          <Link className="wm-link" href="/strategy">
+            Strategy brief
           </Link>
-          <Link className="wm-button wm-button--solid" href="/request-access">
-            Request access
+          <Link className="wm-button wm-button--solid" href="/portal">
+            Open portal
           </Link>
         </div>
       </header>
 
       <section className="wm-hero" id="top">
         <div className="wm-hero__copy">
-          <p className="wm-kicker">Insurance operations</p>
-          <h1>Run the policy book like a command center.</h1>
+          <p className="wm-kicker">Private-client intelligence</p>
+          <h1>See the household before the meeting.</h1>
           <p className="wm-lede">
-            Ventoro turns intake, claims, renewals, and document routing into a
-            clear operating system so your team can move faster without losing
-            control, context, or the audit trail.
+            Ventoro turns fragmented holdings, entity structures, tax context,
+            and advisor workflows into one governed command center for family
+            offices and private wealth teams.
           </p>
 
           <div className="wm-hero__actions">
-            <a className="wm-button wm-button--solid" href="#machines">
-              Explore the live machines
+            <a className="wm-button wm-button--solid" href="#platform">
+              Explore the platform
             </a>
-            <Link className="wm-button wm-button--ghost" href="/portal">
-              Open client portal
+            <Link className="wm-button wm-button--ghost" href="/strategy">
+              Read the strategy brief
             </Link>
           </div>
 
-          <dl className="wm-metrics" aria-label="Operations highlights">
+          <dl className="wm-metrics" aria-label="Platform highlights">
             {snapshot.overview.map((metric) => (
               <div className="wm-metric" key={metric.label}>
                 <dt>{metric.label}</dt>
@@ -115,37 +126,39 @@ export default function Home() {
         </div>
 
         <aside className="wm-workspace" aria-label="Live operations board">
-          <InsuranceConsole
+          <WealthConsole
             mode="home"
             initialSnapshot={snapshot}
-            title="The backend machines are live."
-            subtitle="Run an intake, claims, or renewal cycle directly from the page and watch the queue change."
+            title="The platform is already reading the household graph."
+            subtitle="Run a refresh, link entities, review portfolio drift, or sweep for governance exceptions from the same workspace."
           />
         </aside>
       </section>
 
       <section
         className="wm-section"
-        id="machines"
-        aria-labelledby="machines-heading"
+        id="platform"
+        aria-labelledby="platform-heading"
       >
         <div className="wm-section__heading">
           <p className="wm-kicker">What it does</p>
-          <h2 id="machines-heading">Three machines. One control plane.</h2>
+          <h2 id="platform-heading">
+            Eight disciplines, one private-client operating layer.
+          </h2>
           <p>
-            The site is now built around actual operational moves rather than
-            static marketing copy. Each lane has a purpose, a queue, and a
-            visible result.
+            The experience is built around the hard parts of HNW advice:
+            unifying data, understanding structure, shaping portfolios, and
+            keeping the work auditable.
           </p>
         </div>
 
         <div className="wm-card-grid">
-          {platformCards.map((card, index) => (
+          {capabilityCards.map((card, index) => (
             <article className="wm-card" key={card.title}>
               <span className="wm-card__step">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <p className="wm-card__eyebrow">Live feature</p>
+              <p className="wm-card__eyebrow">Live capability</p>
               <h3>{card.title}</h3>
               <p>{card.text}</p>
             </article>
@@ -155,16 +168,16 @@ export default function Home() {
 
       <section
         className="wm-section wm-section--split"
-        id="platform"
-        aria-labelledby="platform-heading"
+        id="workflow"
+        aria-labelledby="workflow-heading"
       >
         <div className="wm-section__heading">
-          <p className="wm-kicker">Platform</p>
-          <h2 id="platform-heading">Designed to feel like operations, not a demo.</h2>
+          <p className="wm-kicker">Workflow</p>
+          <h2 id="workflow-heading">Built like an operating room, not a brochure.</h2>
           <p>
-            The layout borrows from a control room: strong hierarchy, readable
-            cards, live status, and visible machine behavior instead of generic
-            product fluff.
+            The firm sees the next meeting, the next task, and the next risk in
+            the same place. That keeps judgment in the loop while the machine
+            handles the assembly work.
           </p>
         </div>
 
@@ -181,33 +194,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section
-        className="wm-principle"
-        id="workflow"
-        aria-labelledby="workflow-heading"
-      >
+      <section className="wm-principle" id="governance" aria-labelledby="governance-heading">
         <div className="wm-principle__quote">
           <p aria-hidden="true">“</p>
           <blockquote>
-            Real insurance software should reduce the amount of looking around
-            and increase the amount of getting things done.
+            A clearer picture is a better client conversation.
           </blockquote>
-          <p className="wm-principle__byline">Live product, not a mockup</p>
+          <p className="wm-principle__byline">Advisor-controlled and auditable</p>
         </div>
 
         <div className="wm-principle__panel">
-          <p className="wm-kicker">What ships with the site</p>
-          <h2 id="workflow-heading">Machine-driven workflows with an audit trail.</h2>
+          <p className="wm-kicker">Governance</p>
+          <h2 id="governance-heading">The platform keeps supervision visible.</h2>
           <p>
-            Intake, claims, and renewals all run through backend endpoints.
-            Every action updates the feed so the team can see exactly what the
-            system changed.
+            Permissions, review gates, and evidence trails stay in front of the
+            user so regulated work can move without turning into a black box.
           </p>
-          <ul className="wm-pill-list" aria-label="Product pillars">
-            <li>Live machine runs</li>
-            <li>Policy and claim search</li>
-            <li>Portal-specific account view</li>
-            <li>Clear audit feed</li>
+          <ul className="wm-pill-list" aria-label="Platform pillars">
+            {pillarHighlights.map((pillar) => (
+              <li key={pillar}>{pillar}</li>
+            ))}
           </ul>
         </div>
       </section>
@@ -215,10 +221,10 @@ export default function Home() {
       <section className="wm-cta" id="portal" aria-labelledby="portal-heading">
         <div>
           <p className="wm-kicker">Portal</p>
-          <h2 id="portal-heading">The client portal is part of the product now.</h2>
+          <h2 id="portal-heading">The household workspace is part of the product.</h2>
           <p>
-            Open the protected portal for a policyholder view, search the live
-            backend, and push claim or renewal updates from the same engine.
+            Open the protected portal to search the live household graph, review
+            documents, and move planning work forward from one governed view.
           </p>
         </div>
 
@@ -226,8 +232,8 @@ export default function Home() {
           <Link className="wm-button wm-button--solid" href="/portal">
             Open portal
           </Link>
-          <Link className="wm-button wm-button--ghost" href="/request-access">
-            Request access
+          <Link className="wm-button wm-button--ghost" href="/strategy">
+            See the strategy
           </Link>
         </div>
       </section>
@@ -235,9 +241,9 @@ export default function Home() {
       <footer className="wm-footer">
         <div>
           <strong>Ventoro Tech</strong>
-          <p>Insurance operations for teams that want real status, not slideware.</p>
+          <p>Private-client intelligence for firms that want clarity, not assembly.</p>
         </div>
-        <p>Built around live backend machines and a cleaner visual system.</p>
+        <p>Built around governed data, advisor workflows, and a premium visual system.</p>
       </footer>
     </main>
   );

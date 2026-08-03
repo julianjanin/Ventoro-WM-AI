@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchRecords } from "../../../lib/insurance-engine";
+import { searchRecords } from "../../../lib/wealth-engine";
 
 export const dynamic = "force-dynamic";
 

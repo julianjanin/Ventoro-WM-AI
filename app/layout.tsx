@@ -26,35 +26,35 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase,
-    title: "Ventoro Tech | Insurance operations command center",
+    title: "Ventoro Tech | Wealth management intelligence workspace",
     description:
-      "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
+      "A private-client intelligence workspace for household data, portfolio decisions, tax and estate planning, and governed advisor workflows.",
     openGraph: {
-      title: "Ventoro Tech | Insurance operations command center",
+      title: "Ventoro Tech | Wealth management intelligence workspace",
       description:
-        "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
+        "A private-client intelligence workspace for household data, portfolio decisions, tax and estate planning, and governed advisor workflows.",
       images: [
         {
           url: "/og.png",
           width: 1600,
           height: 900,
-          alt: "Ventoro Tech insurance operations command center",
+          alt: "Ventoro Tech wealth management intelligence workspace",
         },
       ],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: "Ventoro Tech | Insurance operations command center",
+      title: "Ventoro Tech | Wealth management intelligence workspace",
       description:
-        "A live insurance operations workspace for agencies and policyholders with backend machines for intake, claims, renewals, and portal search.",
+        "A private-client intelligence workspace for household data, portfolio decisions, tax and estate planning, and governed advisor workflows.",
       images: ["/og.png"],
     },
     icons: {
       icon: "/favicon.svg",
       shortcut: "/favicon.svg",
     },
-    themeColor: "#08111d",
+    themeColor: "#07111c",
   };
 }
 
@@ -73,4 +73,3 @@ export default function RootLayout({
     </html>
   );
 }
-

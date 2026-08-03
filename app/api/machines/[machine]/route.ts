@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isMachineId, runMachine } from "../../../../lib/insurance-engine";
+import { isWorkflowId, runWorkflow } from "../../../../lib/wealth-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -9,12 +9,12 @@ export async function POST(
 ) {
   const { machine } = params;
 
-  if (!isMachineId(machine)) {
+  if (!isWorkflowId(machine)) {
     return NextResponse.json(
-      { error: "Unknown machine requested." },
+      { error: "Unknown workflow requested." },
       { status: 404 },
     );
   }
 
-  return NextResponse.json(runMachine(machine));
+  return NextResponse.json(runWorkflow(machine));
 }

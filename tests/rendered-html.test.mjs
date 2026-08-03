@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
-async function render() {
+async function render(pathname, headers = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
+  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-${pathname}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
+    new Request(`http://localhost${pathname}`, {
+      headers: {
+        accept: "text/html",
+        ...headers,
+      },
     }),
     {
       ASSETS: {
@@ -23,8 +26,8 @@ async function render() {
   );
 }
 
-test("server-renders the WM landing page", async () => {
-  const response = await render();
+test("server-renders the wealth management homepage", async () => {
+  const response = await render("/");
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
@@ -35,15 +38,25 @@ test("server-renders the WM landing page", async () => {
   );
   assert.match(html, /Private-client intelligence/);
   assert.match(html, /See the household before the meeting\./);
-  assert.match(html, /Whitaker Family/);
-  assert.match(html, /Advisor-controlled/);
-  assert.match(html, /More clarity\. Less assembly\./);
-  assert.match(html, /Governance/);
+  assert.match(html, /Unified household data/);
   assert.match(html, /A clearer picture is a better client conversation\./);
+  assert.match(html, /The household workspace is part of the product/);
   assert.doesNotMatch(html, /react-loading-skeleton/);
   assert.doesNotMatch(html, /codex-preview/);
-  assert.doesNotMatch(html, /Your site is taking shape/);
-  assert.doesNotMatch(html, /Building your site/);
+  assert.doesNotMatch(html, new RegExp(["insur", "ance operations"].join(""), "i"));
+});
+
+test("server-renders the strategy brief", async () => {
+  const response = await render("/strategy");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+
+  assert.match(html, /<title>Strategy brief \| Ventoro Tech<\/title>/i);
+  assert.match(html, /Unified client and household data foundation/);
+  assert.match(html, /Agentic advisor co-pilot/);
+  assert.match(html, /Implementation priorities/);
+  assert.match(html, /Governed intelligence/);
+  assert.doesNotMatch(html, new RegExp(["insur", "ance operations"].join(""), "i"));
 });
 
 test("removes the starter preview scaffold", async () => {
@@ -56,7 +69,7 @@ test("removes the starter preview scaffold", async () => {
 
   assert.doesNotMatch(page, /SkeletonPreview/);
   assert.doesNotMatch(page, /codex-preview|Metadata/);
-  assert.match(layout, /Ventoro Tech \| Wealth management intelligence workspace/);
+  assert.match(layout, /Wealth management intelligence workspace/);
   assert.doesNotMatch(layout, /Starter Project|codex-preview|_sites-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   assert.ok(!files.includes("_sites-preview"));

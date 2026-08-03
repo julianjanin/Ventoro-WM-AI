@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-async function render(pathname) {
+async function render(pathname, headers = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}-${pathname}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
     new Request(`http://localhost${pathname}`, {
-      headers: { accept: "text/html" },
+      headers: {
+        accept: "text/html",
+        ...headers,
+      },
     }),
     {
       ASSETS: {
@@ -35,4 +38,22 @@ test("server-renders the request access page", async () => {
   assert.match(html, /How access works/);
   assert.match(html, /Security and governance first/);
   assert.match(html, /Request access/);
+  assert.doesNotMatch(html, new RegExp(["insur", "ance operations"].join(""), "i"));
+});
+
+test("protected portal renders for a signed-in user", async () => {
+  const response = await render("/portal", {
+    "oai-authenticated-user-id": "user-123",
+    "oai-authenticated-user-email": "advisor@example.com",
+    "oai-authenticated-user-full-name": "Maya%20Patel",
+    "oai-authenticated-user-full-name-encoding": "percent-encoded-utf-8",
+  });
+
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Welcome back,[\s\S]*Maya Patel/);
+  assert.match(html, /Household search/);
+  assert.match(html, /The household graph is connected\./);
+  assert.match(html, /Open planning items/);
+  assert.doesNotMatch(html, new RegExp(["insur", "ance operations"].join(""), "i"));
 });

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDashboardSnapshot } from "../../../lib/insurance-engine";
+import { getDashboardSnapshot } from "../../../lib/wealth-engine";
 
 export const dynamic = "force-dynamic";
 

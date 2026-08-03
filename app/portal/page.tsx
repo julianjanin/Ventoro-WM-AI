@@ -1,40 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { InsuranceConsole } from "../../components/insurance-console";
+import { WealthConsole } from "../../components/wealth-console";
 import { chatGPTSignOutPath, requireChatGPTUser } from "../chatgpt-auth";
-import { getDashboardSnapshot } from "../../lib/insurance-engine";
+import { getDashboardSnapshot } from "../../lib/wealth-engine";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Client portal | Ventoro Tech",
   description:
-    "Protected insurance client portal with live policy search, claims routing, and renewal controls powered by backend machines.",
+    "Protected private-client portal with household search, entity linkage, planning queues, and governed advisor controls.",
 };
 
 const portalHighlights = [
   {
-    label: "Active policies",
-    value: "42",
-    note: "Across personal and commercial lines",
+    label: "Households in scope",
+    value: "48",
+    note: "Across private-client and family-office relationships",
   },
   {
-    label: "Open claims",
-    value: "14",
-    note: "Three ready for next-step review",
+    label: "Open planning items",
+    value: "19",
+    note: "Tax, estate, and portfolio follow-ups in queue",
   },
   {
-    label: "Documents pending",
-    value: "06",
-    note: "Uploads, signatures, and endorsements",
+    label: "Risk flags",
+    value: "07",
+    note: "Monitored with advisor approval gates",
   },
 ] as const;
 
 const portalMaterials = [
-  "Coverage summary PDF",
-  "Loss notice form",
-  "Certificate request queue",
-  "Renewal checklist",
+  "Household relationship map",
+  "Tax and estate action list",
+  "Document freshness queue",
+  "Portfolio drift review",
 ] as const;
 
 export default async function PortalPage() {
@@ -60,8 +60,8 @@ export default async function PortalPage() {
 
         <nav className="wm-nav" aria-label="Portal navigation">
           <Link href="/">Home</Link>
-          <Link href="/request-access">Request access</Link>
-          <a href="#coverage">Coverage</a>
+          <Link href="/strategy">Strategy brief</Link>
+          <a href="#households">Households</a>
           <a href="#documents">Documents</a>
         </nav>
 
@@ -78,14 +78,14 @@ export default async function PortalPage() {
           <p className="wm-kicker">Client portal</p>
           <h1>Welcome back, {user.displayName}.</h1>
           <p className="wm-lede">
-            You&apos;re looking at the live insurance backend from the policyholder
-            side. Search records, advance claims, and keep the renewal work in
-            one place.
+            You&apos;re looking at the live private-client workspace from the
+            advisor side. Search households, inspect planning queues, and keep
+            the next action in one governed place.
           </p>
 
           <div className="wm-hero__actions">
-            <a className="wm-button wm-button--solid" href="#coverage">
-              Review coverage
+            <a className="wm-button wm-button--solid" href="#households">
+              Review households
             </a>
             <a className="wm-button wm-button--ghost" href={signOutHref}>
               Sign out of portal
@@ -103,41 +103,42 @@ export default async function PortalPage() {
           </dl>
         </div>
 
-        <aside className="wm-workspace wm-portal-sidebar" aria-label="Account summary">
-          <InsuranceConsole
+        <aside className="wm-workspace wm-portal-sidebar" aria-label="Advisor summary">
+          <WealthConsole
             mode="portal"
             initialSnapshot={snapshot}
-            title="Policyholder tools are connected."
-            subtitle="Search the account, inspect the claims queue, and run a backend cycle without leaving the portal."
-            searchPlaceholder="Search policy ID, claimant, or product"
+            title="The household graph is connected."
+            subtitle="Search the full client record, surface the next planning task, and run a governed refresh without leaving the portal."
+            searchPlaceholder="Search household, trust, entity, account, or task"
           />
         </aside>
       </section>
 
       <section
         className="wm-section wm-section--portal"
-        id="coverage"
-        aria-labelledby="coverage-heading"
+        id="households"
+        aria-labelledby="households-heading"
       >
         <div className="wm-section__heading">
-          <p className="wm-kicker">Coverage</p>
-          <h2 id="coverage-heading">The account view now feels like a real product.</h2>
+          <p className="wm-kicker">Households</p>
+          <h2 id="households-heading">A single screen for the family structure.</h2>
           <p>
-            Policy records, claims, and document requests are laid out in a way
-            that is easy to scan and easy to act on.
+            The portal keeps the household, its entities, and the current
+            planning queue in view so the advisor can move quickly with context.
           </p>
         </div>
 
         <div className="wm-card-grid">
-          {snapshot.policies.slice(0, 3).map((policy, index) => (
-            <article className="wm-card" key={policy.id}>
+          {snapshot.households.slice(0, 3).map((household, index) => (
+            <article className="wm-card" key={household.id}>
               <span className="wm-card__step">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              <p className="wm-card__eyebrow">{policy.status}</p>
-              <h3>{policy.holder}</h3>
-              <p>{policy.product}</p>
-              <p>{policy.nextStep}</p>
+              <p className="wm-card__eyebrow">{household.tier}</p>
+              <h3>{household.name}</h3>
+              <p>{household.objective}</p>
+              <p>{household.members}</p>
+              <p>{household.nextReview}</p>
             </article>
           ))}
         </div>
@@ -150,14 +151,81 @@ export default async function PortalPage() {
       >
         <div className="wm-section__heading">
           <p className="wm-kicker">Documents</p>
-          <h2 id="documents-heading">Client-ready materials that stay easy to find.</h2>
+          <h2 id="documents-heading">Freshness, confidence, and review status stay visible.</h2>
           <p>
-            The portal keeps the current packet in view so the next claim,
-            renewal, or certificate request starts from the latest approved file.
+            The portal keeps the current packet close to the household so the
+            next planning conversation starts from approved material.
           </p>
         </div>
 
-        <div className="wm-rhythm wm-portal-materials" aria-label="Approved materials">
+        <div className="wm-data-columns wm-portal-columns" aria-label="Approved materials">
+          <div className="wm-data-card">
+            <div className="wm-data-card__head">
+              <h4>Entities</h4>
+              <span>{snapshot.entities.length}</span>
+            </div>
+            <div className="wm-stack">
+              {snapshot.entities.slice(0, 3).map((entity) => (
+                <article className="wm-stack__item" key={entity.id}>
+                  <div>
+                    <strong>{entity.name}</strong>
+                    <p>{entity.relationship}</p>
+                  </div>
+                  <span>{entity.status}</span>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="wm-data-card">
+            <div className="wm-data-card__head">
+              <h4>Documents</h4>
+              <span>{snapshot.documents.length}</span>
+            </div>
+            <div className="wm-stack">
+              {snapshot.documents.slice(0, 3).map((document) => (
+                <article className="wm-stack__item" key={document.id}>
+                  <div>
+                    <strong>{document.name}</strong>
+                    <p>{document.type}</p>
+                  </div>
+                  <span>{document.confidence}</span>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="wm-data-card">
+            <div className="wm-data-card__head">
+              <h4>Planning tasks</h4>
+              <span>{snapshot.tasks.length}</span>
+            </div>
+            <div className="wm-stack">
+              {snapshot.tasks.slice(0, 3).map((task) => (
+                <article className="wm-stack__item" key={task.id}>
+                  <div>
+                    <strong>{task.title}</strong>
+                    <p>{task.household}</p>
+                  </div>
+                  <span>{task.status}</span>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="wm-section" aria-labelledby="materials-heading">
+        <div className="wm-section__heading">
+          <p className="wm-kicker">Ready for action</p>
+          <h2 id="materials-heading">The next conversation starts from the latest view.</h2>
+          <p>
+            Advisor notes, tax items, and portfolio follow-ups are organized so
+            the team can decide what to do next without reassembling the file.
+          </p>
+        </div>
+
+        <div className="wm-rhythm wm-portal-materials" aria-label="Prepared materials">
           {portalMaterials.map((item, index) => (
             <div className="wm-rhythm__step" key={item}>
               <span>{String(index + 1).padStart(2, "0")}</span>
@@ -175,8 +243,8 @@ export default async function PortalPage() {
           <p className="wm-kicker">Next step</p>
           <h2 id="portal-next-heading">Keep the account moving without leaving the portal.</h2>
           <p>
-            If you need a team rollout or a broker access review, head back to
-            the request page after you sign out.
+            If you need a team rollout or strategy review, open the brief and
+            keep the workflow aligned before you sign out.
           </p>
         </div>
 
@@ -184,8 +252,8 @@ export default async function PortalPage() {
           <a className="wm-button wm-button--solid" href="#top">
             Back to top
           </a>
-          <Link className="wm-button wm-button--ghost" href="/request-access">
-            Request access
+          <Link className="wm-button wm-button--ghost" href="/strategy">
+            Strategy brief
           </Link>
         </div>
       </section>
