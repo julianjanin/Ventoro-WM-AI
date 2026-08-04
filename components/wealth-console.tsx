@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import type {
   AccountRecord,
   HouseholdRecord,
+  PortalActionType,
   RiskAlert,
   TaskRecord,
   WealthSnapshot,
@@ -19,6 +21,8 @@ type WealthConsoleProps = {
   title?: string;
   subtitle?: string;
 };
+
+type Feedback = { tone: "good" | "bad"; text: string };
 
 type SearchResults = {
   households: HouseholdRecord[];
@@ -56,38 +60,46 @@ export function WealthConsole({
     tasks: initialSnapshot.tasks,
     alerts: initialSnapshot.alerts,
   });
-  const [searchState, setSearchState] = useState<"idle" | "loading">("idle");
-  const [message, setMessage] = useState<string | null>(null);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "error">(
+    "idle",
+  );
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [pendingWorkflow, setPendingWorkflow] = useState<WorkflowId | null>(
     null,
   );
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [noteHousehold, setNoteHousehold] = useState("");
+  const [noteBody, setNoteBody] = useState("");
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  // An empty query renders straight from `snapshot` (see the `current*` values
+  // below), so the effect only ever runs for a real query. Bumping the nonce
+  // re-runs the active search after a write so filtered rows stay current.
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   useEffect(() => {
     if (mode !== "portal") return;
 
     const query = searchQuery.trim();
-    if (!query) {
-      setSearchState("idle");
-      setSearchResults({
-        households: initialSnapshot.households,
-        entities: initialSnapshot.entities,
-        accounts: initialSnapshot.accounts,
-        documents: initialSnapshot.documents,
-        tasks: initialSnapshot.tasks,
-        alerts: initialSnapshot.alerts,
-      });
-      return;
-    }
+    if (!query) return;
 
     let cancelled = false;
     const timeout = setTimeout(async () => {
       setSearchState("loading");
-      const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-      const payload = (await response.json()) as SearchResults;
-      if (!cancelled) {
+      try {
+        const response = await fetch(
+          `/api/search?q=${encodeURIComponent(query)}`,
+        );
+        if (!response.ok) throw new Error(`Search failed: ${response.status}`);
+
+        const payload = (await response.json()) as SearchResults;
+        if (cancelled) return;
         setSearchResults(payload);
         setSearchState("idle");
+      } catch {
+        // Leave the last good results on screen rather than blanking the view.
+        if (!cancelled) setSearchState("error");
       }
     }, 180);
 
@@ -95,10 +107,21 @@ export function WealthConsole({
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [initialSnapshot, mode, searchQuery]);
+  }, [mode, searchQuery, refreshNonce]);
+
+  function applySnapshot(next: WealthSnapshot) {
+    startTransition(() => {
+      setSnapshot(next);
+    });
+    // Keep filtered results in step with the mutation the user just made.
+    if (searchQuery.trim()) setRefreshNonce((value) => value + 1);
+    // Re-render the server tree so page-level counters outside this component
+    // (the portal hero metrics) do not go stale after a write.
+    router.refresh();
+  }
 
   async function runWorkflow(workflowId: WorkflowId) {
-    setMessage(null);
+    setFeedback(null);
     setPendingWorkflow(workflowId);
 
     try {
@@ -114,25 +137,85 @@ export function WealthConsole({
       }
 
       const payload = (await response.json()) as WealthSnapshot;
-      startTransition(() => {
-        setSnapshot(payload);
-      });
+      applySnapshot(payload);
 
-      setMessage(
-        workflowId === "portfolio"
-          ? "Portfolio review advanced the active household."
-          : workflowId === "governance"
-            ? "Governance sweep resolved the next exception."
-            : workflowId === "householding"
-              ? "Householding linked the next set of entities."
-              : "Data fabric refreshed the current records.",
-      );
+      setFeedback({
+        tone: "good",
+        text:
+          workflowId === "portfolio"
+            ? "Portfolio review advanced the active household."
+            : workflowId === "governance"
+              ? "Governance sweep resolved the next exception."
+              : workflowId === "householding"
+                ? "Householding linked the next set of entities."
+                : "Data fabric refreshed the current records.",
+      });
     } catch {
-      setMessage("That cycle could not be completed right now.");
+      setFeedback({
+        tone: "bad",
+        text: "That cycle could not be completed right now.",
+      });
     } finally {
       setPendingWorkflow(null);
     }
   }
+
+  async function runAction(
+    type: PortalActionType,
+    id: string,
+    body?: string,
+  ): Promise<boolean> {
+    setFeedback(null);
+    setPendingAction(`${type}:${id}`);
+
+    try {
+      const response = await fetch("/api/portal/actions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ type, id, body }),
+      });
+
+      const payload = (await response.json()) as
+        | { ok: true; message: string; snapshot: WealthSnapshot }
+        | { ok: false; error: string };
+
+      if (!response.ok || !payload.ok) {
+        setFeedback({
+          tone: "bad",
+          text:
+            "error" in payload && payload.error
+              ? payload.error
+              : "That action could not be completed.",
+        });
+        return false;
+      }
+
+      applySnapshot(payload.snapshot);
+      setFeedback({ tone: "good", text: payload.message });
+      return true;
+    } catch {
+      setFeedback({
+        tone: "bad",
+        text: "That action could not be completed right now.",
+      });
+      return false;
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function submitNote(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!noteHousehold) {
+      setFeedback({ tone: "bad", text: "Choose a household for this note." });
+      return;
+    }
+
+    const saved = await runAction("add-note", noteHousehold, noteBody);
+    if (saved) setNoteBody("");
+  }
+
+  const busy = (key: string) => pendingAction === key;
 
   const currentHouseholds =
     mode === "portal" && searchQuery.trim()
@@ -237,11 +320,7 @@ export function WealthConsole({
               <button
                 className="wm-button wm-button--ghost wm-button--compact"
                 type="button"
-                onClick={() => {
-                  startTransition(() => {
-                    void runWorkflow(workflow.id);
-                  });
-                }}
+                onClick={() => void runWorkflow(workflow.id)}
                 disabled={Boolean(pendingWorkflow)}
               >
                 {pendingWorkflow === workflow.id ? "Running..." : "Run cycle"}
@@ -261,7 +340,11 @@ export function WealthConsole({
               <h3>Find a household, trust, or task in the live graph.</h3>
             </div>
             <span className="wm-badge">
-              {searchState === "loading" ? "Searching" : "Ready"}
+              {searchState === "loading"
+                ? "Searching"
+                : searchState === "error"
+                  ? "Search unavailable"
+                  : "Ready"}
             </span>
           </div>
 
@@ -329,7 +412,25 @@ export function WealthConsole({
                     </div>
                     <span>{task.priority}</span>
                     <small>{task.household}</small>
-                    <small>{task.due}</small>
+                    <small>
+                      {task.status} · {task.due}
+                    </small>
+                    <div className="wm-result-item__actions">
+                      <button
+                        className="wm-button wm-button--ghost wm-button--compact"
+                        type="button"
+                        onClick={() => void runAction("advance-task", task.id)}
+                        disabled={
+                          Boolean(pendingAction) || task.status === "Completed"
+                        }
+                      >
+                        {busy(`advance-task:${task.id}`)
+                          ? "Saving..."
+                          : task.status === "Completed"
+                            ? "Completed"
+                            : "Advance"}
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -341,20 +442,170 @@ export function WealthConsole({
                 <span>{currentAlerts.length}</span>
               </div>
               <div className="wm-results-list">
-                {currentAlerts.map((alert) => (
-                  <article className="wm-result-item" key={alert.id}>
+                {currentAlerts.map((alert) => {
+                  const acknowledged =
+                    alert.action === "Acknowledged by advisor";
+                  return (
+                    <article className="wm-result-item" key={alert.id}>
+                      <div>
+                        <p>{alert.id}</p>
+                        <strong>{alert.household}</strong>
+                      </div>
+                      <span>{alert.severity}</span>
+                      <small>{alert.message}</small>
+                      <small>{alert.action}</small>
+                      <div className="wm-result-item__actions">
+                        <button
+                          className="wm-button wm-button--ghost wm-button--compact"
+                          type="button"
+                          onClick={() =>
+                            void runAction("acknowledge-alert", alert.id)
+                          }
+                          disabled={Boolean(pendingAction) || acknowledged}
+                        >
+                          {busy(`acknowledge-alert:${alert.id}`)
+                            ? "Saving..."
+                            : acknowledged
+                              ? "Acknowledged"
+                              : "Acknowledge"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="wm-results-card">
+              <div className="wm-results-card__head">
+                <h4>Documents</h4>
+                <span>{currentDocuments.length}</span>
+              </div>
+              <div className="wm-results-list">
+                {currentDocuments.map((document) => (
+                  <article className="wm-result-item" key={document.id}>
                     <div>
-                      <p>{alert.id}</p>
-                      <strong>{alert.household}</strong>
+                      <p>{document.id}</p>
+                      <strong>{document.name}</strong>
                     </div>
-                    <span>{alert.severity}</span>
-                    <small>{alert.message}</small>
-                    <small>{alert.action}</small>
+                    <span>{document.confidence}</span>
+                    <small>{document.type}</small>
+                    <small>
+                      Updated {document.freshness} · {document.reviewer}
+                    </small>
+                    <div className="wm-result-item__actions">
+                      <button
+                        className="wm-button wm-button--ghost wm-button--compact"
+                        type="button"
+                        onClick={() =>
+                          void runAction("refresh-document", document.id)
+                        }
+                        disabled={Boolean(pendingAction)}
+                      >
+                        {busy(`refresh-document:${document.id}`)
+                          ? "Refreshing..."
+                          : "Refresh"}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="wm-results-card">
+              <div className="wm-results-card__head">
+                <h4>Accounts</h4>
+                <span>{currentAccounts.length}</span>
+              </div>
+              <div className="wm-results-list">
+                {currentAccounts.map((account) => (
+                  <article className="wm-result-item" key={account.id}>
+                    <div>
+                      <p>{account.id}</p>
+                      <strong>{account.custodian}</strong>
+                    </div>
+                    <span>{account.balance}</span>
+                    <small>
+                      {account.type} · {account.liquidity} liquidity
+                    </small>
+                    <small>{account.nextAction}</small>
                   </article>
                 ))}
               </div>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {mode === "portal" ? (
+        <section className="wm-console__notes" aria-labelledby="notes-heading">
+          <div className="wm-console__top wm-console__top--tight">
+            <div>
+              <p className="wm-kicker" id="notes-heading">
+                Advisor notes
+              </p>
+              <h3>Log what the household needs next.</h3>
+            </div>
+            <span className="wm-badge wm-badge--soft">
+              {snapshot.notes.length} saved
+            </span>
+          </div>
+
+          <form className="wm-note-form" onSubmit={submitNote}>
+            <label className="wm-note-form__field">
+              <span className="sr-only">Household</span>
+              <select
+                value={noteHousehold}
+                onChange={(event) => setNoteHousehold(event.target.value)}
+              >
+                <option value="">Select a household</option>
+                {snapshot.households.map((household) => (
+                  <option key={household.id} value={household.id}>
+                    {household.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="wm-note-form__field wm-note-form__field--grow">
+              <span className="sr-only">Note</span>
+              <textarea
+                value={noteBody}
+                maxLength={500}
+                rows={2}
+                placeholder="Next action, meeting context, or follow-up owner"
+                onChange={(event) => setNoteBody(event.target.value)}
+              />
+            </label>
+
+            <button
+              className="wm-button wm-button--solid wm-button--compact"
+              type="submit"
+              disabled={Boolean(pendingAction)}
+            >
+              {busy(`add-note:${noteHousehold}`) ? "Saving..." : "Save note"}
+            </button>
+          </form>
+
+          {snapshot.notes.length > 0 ? (
+            <div className="wm-stack">
+              {snapshot.notes.map((note) => (
+                <article className="wm-stack__item" key={note.id}>
+                  <div>
+                    <strong>{note.household}</strong>
+                    <p>{note.body}</p>
+                  </div>
+                  <span>
+                    {note.author} · {note.createdAt}
+                  </span>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="wm-empty">
+              No notes yet. Saved notes stay attached to the household record.
+            </p>
+          )}
         </section>
       ) : (
         <section className="wm-console__lenses" aria-labelledby="lenses-heading">
@@ -434,8 +685,17 @@ export function WealthConsole({
             </p>
             <h3>What the platform just changed.</h3>
           </div>
-          {message ? (
-            <span className="wm-badge wm-badge--soft">{message}</span>
+          {feedback ? (
+            <span
+              className={
+                feedback.tone === "bad"
+                  ? "wm-badge wm-badge--alert"
+                  : "wm-badge wm-badge--soft"
+              }
+              role="status"
+            >
+              {feedback.text}
+            </span>
           ) : (
             <span className="wm-badge wm-badge--soft">Live</span>
           )}

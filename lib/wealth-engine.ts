@@ -82,6 +82,15 @@ export type ActivityRecord = {
   tone: "good" | "warn" | "info";
 };
 
+export type NoteRecord = {
+  id: string;
+  householdId: string;
+  household: string;
+  body: string;
+  author: string;
+  createdAt: string;
+};
+
 export type WealthSnapshot = {
   generatedAt: string;
   overview: OverviewItem[];
@@ -93,6 +102,7 @@ export type WealthSnapshot = {
   tasks: TaskRecord[];
   alerts: RiskAlert[];
   activity: ActivityRecord[];
+  notes: NoteRecord[];
 };
 
 type EngineState = Omit<WealthSnapshot, "generatedAt"> & {
@@ -106,6 +116,13 @@ type EngineState = Omit<WealthSnapshot, "generatedAt"> & {
 };
 
 const GLOBAL_KEY = "__ventoroWealthEngine";
+
+/**
+ * Workspace used for the anonymous marketing page. Signed-in advisors get their
+ * own workspace keyed by ChatGPT user id so one advisor's actions never mutate
+ * another's book.
+ */
+export const PUBLIC_WORKSPACE = "public";
 
 const initialState = (): EngineState => ({
   overview: [
@@ -419,6 +436,7 @@ const initialState = (): EngineState => ({
       tone: "good",
     },
   ],
+  notes: [],
   counters: {
     householdsInScope: 48,
     entityLinks: 214,
@@ -428,16 +446,25 @@ const initialState = (): EngineState => ({
   },
 });
 
-function getState(): EngineState {
+function getState(workspaceId: string = PUBLIC_WORKSPACE): EngineState {
   const scope = globalThis as typeof globalThis & {
-    [GLOBAL_KEY]?: EngineState;
+    [GLOBAL_KEY]?: Map<string, EngineState>;
   };
 
-  if (!scope[GLOBAL_KEY]) {
-    scope[GLOBAL_KEY] = initialState();
+  // The globals survive HMR and warm isolates, so a value left over from an
+  // older module shape must be discarded rather than trusted.
+  if (!(scope[GLOBAL_KEY] instanceof Map)) {
+    scope[GLOBAL_KEY] = new Map<string, EngineState>();
   }
 
-  return scope[GLOBAL_KEY]!;
+  const store = scope[GLOBAL_KEY]!;
+  let state = store.get(workspaceId);
+  if (!state) {
+    state = initialState();
+    store.set(workspaceId, state);
+  }
+
+  return state;
 }
 
 function clone<T>(value: T): T {
@@ -457,11 +484,12 @@ function minutesFromNow(minutes: number): string {
 }
 
 function pushActivity(
+  workspaceId: string,
   title: string,
   detail: string,
   tone: ActivityRecord["tone"],
 ): void {
-  const state = getState();
+  const state = getState(workspaceId);
   state.activity = [
     {
       id: `evt-${Date.now()}-${state.activity.length + 1}`,
@@ -494,8 +522,12 @@ function normalizeQuery(query: string): string {
   return query.trim().toLowerCase();
 }
 
-function updateOverview(label: string, updater: (current: string) => string) {
-  const state = getState();
+function updateOverview(
+  workspaceId: string,
+  label: string,
+  updater: (current: string) => string,
+) {
+  const state = getState(workspaceId);
   const item = state.overview.find((entry) => entry.label === label);
   if (!item) return;
   item.value = updater(item.value);
@@ -516,8 +548,10 @@ export function isWorkflowId(value: string): value is WorkflowId {
   );
 }
 
-export function getDashboardSnapshot(): WealthSnapshot {
-  const state = getState();
+export function getDashboardSnapshot(
+  workspaceId: string = PUBLIC_WORKSPACE,
+): WealthSnapshot {
+  const state = getState(workspaceId);
   return {
     generatedAt: new Date().toISOString(),
     overview: clone(state.overview),
@@ -529,11 +563,12 @@ export function getDashboardSnapshot(): WealthSnapshot {
     tasks: clone(state.tasks),
     alerts: clone(state.alerts),
     activity: clone(state.activity),
+    notes: clone(state.notes),
   };
 }
 
-export function getHouseholdView() {
-  const snapshot = getDashboardSnapshot();
+export function getHouseholdView(workspaceId: string = PUBLIC_WORKSPACE) {
+  const snapshot = getDashboardSnapshot(workspaceId);
   return {
     generatedAt: snapshot.generatedAt,
     households: snapshot.households,
@@ -562,9 +597,12 @@ function filterRecords<T extends Record<string, string>>(
   );
 }
 
-export function searchRecords(query: string) {
+export function searchRecords(
+  query: string,
+  workspaceId: string = PUBLIC_WORKSPACE,
+) {
   const needle = normalizeQuery(query);
-  const snapshot = getDashboardSnapshot();
+  const snapshot = getDashboardSnapshot(workspaceId);
 
   return {
     households: filterRecords(snapshot.households, needle, [
@@ -630,12 +668,15 @@ function pickWorkflow(state: EngineState, workflowId: WorkflowId) {
   return workflow;
 }
 
-export function runWorkflow(workflowId: WorkflowId) {
-  const state = getState();
+export function runWorkflow(
+  workflowId: WorkflowId,
+  workspaceId: string = PUBLIC_WORKSPACE,
+) {
+  const state = getState(workspaceId);
   const workflow = pickWorkflow(state, workflowId);
 
   if (!workflow) {
-    return getDashboardSnapshot();
+    return getDashboardSnapshot(workspaceId);
   }
 
   if (workflowId === "sync") {
@@ -645,13 +686,14 @@ export function runWorkflow(workflowId: WorkflowId) {
       document.confidence = "99%";
     }
 
-    updateOverview("Documents current", (value) => `${incrementValue(value, 1)}%`);
-    updateOverview("Households in scope", (value) => incrementValue(value, 1));
+    updateOverview(workspaceId, "Documents current", (value) => `${incrementValue(value, 1)}%`);
+    updateOverview(workspaceId, "Households in scope", (value) => incrementValue(value, 1));
     workflow.backlog = Math.max(0, workflow.backlog - 1);
     workflow.throughput = bumpThroughput(workflow.throughput, 2);
     workflow.note =
       "The governed fabric refreshed custodian, CRM, and market feeds for the active book.";
     pushActivity(
+      workspaceId,
       "Data fabric refreshed",
       "Client records and document freshness were synchronized across the platform.",
       "good",
@@ -664,12 +706,13 @@ export function runWorkflow(workflowId: WorkflowId) {
       entity.status = "Linked";
     }
 
-    updateOverview("Entity links", (value) => incrementValue(value, 4));
+    updateOverview(workspaceId, "Entity links", (value) => incrementValue(value, 4));
     workflow.backlog = Math.max(0, workflow.backlog - 1);
     workflow.throughput = bumpThroughput(workflow.throughput, 1);
     workflow.note =
       "Householding linked a trust, holding company, and beneficiary flow for the same family.";
     pushActivity(
+      workspaceId,
       "Household graph expanded",
       "A trust and operating company were linked into the relationship graph.",
       "warn",
@@ -688,7 +731,7 @@ export function runWorkflow(workflowId: WorkflowId) {
       task.status = "Draft ready";
     }
 
-    updateOverview("Risk flags", (value) =>
+    updateOverview(workspaceId, "Risk flags", (value) =>
       String(Math.max(0, Number.parseInt(value, 10) - 1)).padStart(2, "0"),
     );
     state.counters.portfolioActions += 1;
@@ -697,6 +740,7 @@ export function runWorkflow(workflowId: WorkflowId) {
     workflow.note =
       "Portfolio review balanced concentration, liquidity, and tax-aware execution priorities.";
     pushActivity(
+      workspaceId,
       "Portfolio review advanced",
       "One household moved from monitoring to advisor review with a draft recommendation.",
       "info",
@@ -710,7 +754,7 @@ export function runWorkflow(workflowId: WorkflowId) {
       alert.action = "Logged and monitored";
     }
 
-    updateOverview("Risk flags", (value) =>
+    updateOverview(workspaceId, "Risk flags", (value) =>
       String(Math.max(0, Number.parseInt(value, 10) - 1)).padStart(2, "0"),
     );
     state.counters.openFlags = Math.max(0, state.counters.openFlags - 1);
@@ -719,6 +763,7 @@ export function runWorkflow(workflowId: WorkflowId) {
     workflow.note =
       "Governance sweep logged the latest exception trail and closed the next review item.";
     pushActivity(
+      workspaceId,
       "Governance sweep closed",
       "One compliance exception was resolved and logged with source provenance.",
       "good",
@@ -730,5 +775,194 @@ export function runWorkflow(workflowId: WorkflowId) {
     workflowId === "portfolio" ? 6 : workflowId === "governance" ? 9 : workflowId === "sync" ? 4 : 3,
   );
 
-  return getDashboardSnapshot();
+  return getDashboardSnapshot(workspaceId);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Advisor actions                                                            */
+/* -------------------------------------------------------------------------- */
+
+export type PortalActionType =
+  | "advance-task"
+  | "acknowledge-alert"
+  | "add-note"
+  | "refresh-document";
+
+export type PortalActionResult =
+  | { ok: true; message: string; snapshot: WealthSnapshot }
+  | { ok: false; error: string };
+
+export function isPortalActionType(value: string): value is PortalActionType {
+  return (
+    value === "advance-task" ||
+    value === "acknowledge-alert" ||
+    value === "add-note" ||
+    value === "refresh-document"
+  );
+}
+
+/**
+ * Planning tasks move forward through a fixed review pipeline. The final stage
+ * is terminal so a task cannot be completed twice.
+ */
+const TASK_PIPELINE = [
+  "Queued",
+  "Drafting",
+  "Draft ready",
+  "Awaiting approval",
+  "Pending signatures",
+  "Completed",
+] as const;
+
+function nextTaskStatus(current: string): string {
+  const index = TASK_PIPELINE.indexOf(current as (typeof TASK_PIPELINE)[number]);
+  if (index === -1) return "Draft ready";
+  if (index >= TASK_PIPELINE.length - 1) return TASK_PIPELINE[TASK_PIPELINE.length - 1];
+  return TASK_PIPELINE[index + 1];
+}
+
+export function advanceTask(
+  workspaceId: string,
+  taskId: string,
+): PortalActionResult {
+  const state = getState(workspaceId);
+  const task = state.tasks.find((item) => item.id === taskId);
+  if (!task) return { ok: false, error: "That planning task no longer exists." };
+
+  if (task.status === "Completed") {
+    return { ok: false, error: `${task.title} is already completed.` };
+  }
+
+  const previous = task.status;
+  task.status = nextTaskStatus(task.status);
+
+  if (task.status === "Completed") {
+    task.due = "Closed";
+    pushActivity(
+      workspaceId,
+      "Planning task completed",
+      `${task.title} closed for ${task.household}.`,
+      "good",
+    );
+  } else {
+    pushActivity(
+      workspaceId,
+      "Planning task advanced",
+      `${task.title} moved from ${previous} to ${task.status}.`,
+      "info",
+    );
+  }
+
+  return {
+    ok: true,
+    message: `${task.title} → ${task.status}`,
+    snapshot: getDashboardSnapshot(workspaceId),
+  };
+}
+
+export function acknowledgeAlert(
+  workspaceId: string,
+  alertId: string,
+): PortalActionResult {
+  const state = getState(workspaceId);
+  const alert = state.alerts.find((item) => item.id === alertId);
+  if (!alert) return { ok: false, error: "That risk flag no longer exists." };
+
+  if (alert.action === "Acknowledged by advisor") {
+    return { ok: false, error: "That risk flag is already acknowledged." };
+  }
+
+  alert.severity = "Low";
+  alert.action = "Acknowledged by advisor";
+  state.counters.openFlags = Math.max(0, state.counters.openFlags - 1);
+  updateOverview(workspaceId, "Risk flags", (value) =>
+    String(Math.max(0, Number.parseInt(value, 10) - 1)).padStart(2, "0"),
+  );
+
+  pushActivity(
+    workspaceId,
+    "Risk flag acknowledged",
+    `${alert.household}: ${alert.message}`,
+    "good",
+  );
+
+  return {
+    ok: true,
+    message: `Acknowledged ${alert.id} for ${alert.household}.`,
+    snapshot: getDashboardSnapshot(workspaceId),
+  };
+}
+
+const MAX_NOTE_LENGTH = 500;
+
+export function addHouseholdNote(
+  workspaceId: string,
+  householdId: string,
+  body: string,
+  author: string,
+): PortalActionResult {
+  const state = getState(workspaceId);
+  const household = state.households.find((item) => item.id === householdId);
+  if (!household) return { ok: false, error: "Select a household for this note." };
+
+  const trimmed = body.trim();
+  if (!trimmed) return { ok: false, error: "A note needs some content." };
+  if (trimmed.length > MAX_NOTE_LENGTH) {
+    return {
+      ok: false,
+      error: `Notes are limited to ${MAX_NOTE_LENGTH} characters.`,
+    };
+  }
+
+  const now = new Date();
+  state.notes = [
+    {
+      id: `NOTE-${state.notes.length + 1}-${now.getTime()}`,
+      householdId: household.id,
+      household: household.name,
+      body: trimmed,
+      author,
+      createdAt: formatClock(now),
+    },
+    ...state.notes,
+  ].slice(0, 20);
+
+  pushActivity(
+    workspaceId,
+    "Advisor note added",
+    `${author} logged a note on ${household.name}.`,
+    "info",
+  );
+
+  return {
+    ok: true,
+    message: `Note saved to ${household.name}.`,
+    snapshot: getDashboardSnapshot(workspaceId),
+  };
+}
+
+export function refreshDocument(
+  workspaceId: string,
+  documentId: string,
+): PortalActionResult {
+  const state = getState(workspaceId);
+  const document = state.documents.find((item) => item.id === documentId);
+  if (!document) return { ok: false, error: "That document is no longer tracked." };
+
+  document.freshness = "Now";
+  document.confidence = "99%";
+  document.reviewer = "Refreshed by advisor";
+
+  pushActivity(
+    workspaceId,
+    "Document refreshed",
+    `${document.name} was pulled fresh from the source system.`,
+    "good",
+  );
+
+  return {
+    ok: true,
+    message: `${document.name} refreshed.`,
+    snapshot: getDashboardSnapshot(workspaceId),
+  };
 }

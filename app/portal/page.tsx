@@ -12,24 +12,6 @@ export const metadata: Metadata = {
     "Protected private-client portal with household search, entity linkage, planning queues, and governed advisor controls.",
 };
 
-const portalHighlights = [
-  {
-    label: "Households in scope",
-    value: "48",
-    note: "Across private-client and family-office relationships",
-  },
-  {
-    label: "Open planning items",
-    value: "19",
-    note: "Tax, estate, and portfolio follow-ups in queue",
-  },
-  {
-    label: "Risk flags",
-    value: "07",
-    note: "Monitored with advisor approval gates",
-  },
-] as const;
-
 const portalMaterials = [
   "Household relationship map",
   "Tax and estate action list",
@@ -39,8 +21,37 @@ const portalMaterials = [
 
 export default async function PortalPage() {
   const user = await requireChatGPTUser("/portal");
-  const snapshot = getDashboardSnapshot();
+  const snapshot = getDashboardSnapshot(user.userId);
   const signOutHref = chatGPTSignOutPath("/");
+
+  // Derived from the same snapshot the console renders, so the header numbers
+  // never drift from the live workspace after an advisor runs an action.
+  const openTasks = snapshot.tasks.filter(
+    (task) => task.status !== "Completed",
+  ).length;
+  const openAlerts = snapshot.alerts.filter(
+    (alert) => alert.action !== "Acknowledged by advisor",
+  ).length;
+
+  // Labelled as "loaded" / "open" so these never read as a contradiction of the
+  // book-level overview strip in the console, which counts the whole practice.
+  const portalHighlights = [
+    {
+      label: "Households loaded",
+      value: String(snapshot.households.length).padStart(2, "0"),
+      note: "Records available in your workspace right now",
+    },
+    {
+      label: "Open planning items",
+      value: String(openTasks).padStart(2, "0"),
+      note: "Tax, estate, and portfolio follow-ups still in queue",
+    },
+    {
+      label: "Unresolved risk flags",
+      value: String(openAlerts).padStart(2, "0"),
+      note: "Waiting on advisor acknowledgement",
+    },
+  ];
 
   return (
     <main className="wm-shell wm-shell--portal">

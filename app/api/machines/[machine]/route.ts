@@ -1,13 +1,23 @@
 import { NextResponse } from "next/server";
-import { isWorkflowId, runWorkflow } from "../../../../lib/wealth-engine";
+import {
+  isWorkflowId,
+  runWorkflow,
+  PUBLIC_WORKSPACE,
+} from "../../../../lib/wealth-engine";
+import { getChatGPTUser } from "../../../chatgpt-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(
   _request: Request,
-  { params }: { params: { machine: string } },
+  { params }: { params: Promise<{ machine: string }> },
 ) {
-  const { machine } = params;
+  // The public homepage runs these cycles against the shared demo workspace.
+  // Signed-in advisors run them against their own isolated book.
+  const user = await getChatGPTUser();
+  const workspaceId = user?.userId ?? PUBLIC_WORKSPACE;
+
+  const { machine } = await params;
 
   if (!isWorkflowId(machine)) {
     return NextResponse.json(
@@ -16,5 +26,5 @@ export async function POST(
     );
   }
 
-  return NextResponse.json(runWorkflow(machine));
+  return NextResponse.json(runWorkflow(machine, workspaceId));
 }

@@ -1049,3 +1049,87 @@ main {
     justify-self: start;
   }
 }
+
+/* Portal action controls -------------------------------------------------- */
+
+.wm-badge--alert {
+  background: rgb(255 138 138 / 0.16);
+  color: #ffd2d2;
+  border-color: rgb(255 138 138 / 0.28);
+}
+
+.wm-result-item__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.wm-console__notes {
+  display: grid;
+  gap: 16px;
+  border-radius: 22px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.02);
+  padding: 20px;
+}
+
+.wm-note-form {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.wm-note-form__field select,
+.wm-note-form__field textarea {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--foreground);
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+.wm-note-form__field select:focus-visible,
+.wm-note-form__field textarea:focus-visible {
+  outline: 2px solid rgb(120 231 209 / 0.6);
+  outline-offset: 1px;
+}
+
+.wm-note-form__field select option {
+  background: #0d1b1e;
+  color: #f4fbfa;
+}
+
+.wm-note-form button {
+  align-self: stretch;
+}
+
+.wm-empty {
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px dashed rgb(255 255 255 / 0.12);
+  color: rgb(244 251 250 / 0.6);
+  font-size: 0.95rem;
+}
+
+.wm-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .wm-note-form {
+    grid-template-columns: 1fr;
+  }
+
+  .wm-result-item__actions {
+    justify-content: flex-start;
+  }
+}
